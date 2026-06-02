@@ -1,0 +1,76 @@
+# Copy to config.yaml and edit. Environment variables override these values.
+# (config.yaml is gitignored because it may contain machine-specific paths.)
+
+llm:
+  # LM Studio's OpenAI-compatible server. Start it from LM Studio (Developer tab)
+  # or via the CLI: `lms server start`.
+  base_url: "http://localhost:1234/v1"
+  api_key: "lm-studio" # LM Studio ignores this; any non-empty string works.
+
+  # The model identifier as shown in LM Studio (My Models / loaded model name).
+  # Must match a model loaded in LM Studio (see `GET /v1/models`).
+  model: "qwen2.5-vl-7b-instruct"
+
+  # Embedding model for RAG (load an embedding model in LM Studio).
+  embedding_model: "text-embedding-nomic-embed-text-v1.5"
+
+  temperature: 0.2
+
+  # The loaded model's context window in tokens. The context manager uses this
+  # to decide when to compact older turns. Set this to match your model.
+  context_window: 8192
+
+  request_timeout: 300.0
+
+# Max tool-calling iterations per user turn before the agent is forced to stop.
+max_iterations: 25
+
+# Per-project state directory (memory DB, RAG index, logs). Relative to project root.
+state_dir: ".local_agent"
+
+# Tool guardrails.
+tools:
+  shell:
+    enabled: true
+    timeout: 60.0
+    max_output_chars: 20000
+    # Commands containing any of these (case-insensitive) substrings are refused.
+    # This is a safety guardrail, not a security sandbox.
+    denied_patterns:
+      - "rm -rf"
+      - "rm -fr"
+      - "rmdir /s"
+      - "del /f"
+      - "del /q"
+      - "format "
+      - "mkfs"
+      - "dd if="
+      - "shutdown"
+      - "reboot"
+      - "reg delete"
+      - "diskpart"
+  code_exec:
+    enabled: true
+    timeout: 60.0
+    max_output_chars: 20000
+  rag:
+    enabled: true
+    chunk_size: 1000 # characters per chunk
+    chunk_overlap: 200
+    top_k: 5
+    include_extensions: [".txt", ".md", ".markdown", ".py", ".rst", ".json", ".pdf"]
+  web:
+    enabled: true
+    search_enabled: true # DuckDuckGo, no API key required
+    timeout: 20.0
+    max_content_chars: 20000
+    max_results: 5
+    # Fetch policy: "ask" prompts in Zed per new domain, "allowlist" permits only
+    # listed domains, "denylist" permits all except listed domains.
+    domain_policy: "ask"
+    allowlist: [] # e.g. ["wikipedia.org", "arxiv.org"]
+    denylist: []
+    # SSRF guard: refuse requests that resolve to private/loopback addresses.
+    block_private_addresses: true
+    user_agent: "LocalAgent/0.1 (local research assistant)"
+    max_redirects: 5
